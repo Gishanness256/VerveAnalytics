@@ -63,6 +63,7 @@ h2{color:var(--g);margin-top:0}h3{font-size:15px;margin:20px 0 4px}
 <section id="Files"><div class="page"><h2>My files</h2><div id="fl">No files yet. Attach files in the chat.</div></div></section>
 <section id="About"><div class="page"><h2>Analyse, visualise, decide</h2><p>Verve Analytics restructures scrambled data from Excel, CSV, Word and PDF files into a clean table, then sorts it and adds calculated columns from plain-text commands. Everything is calculated in your browser, so your files are not sent anywhere. PNG files can be attached, but reading images needs an AI service to be connected.</p></div></section>
 <script src="prompts.js"></script>
+<script src="operations.js"></script>
 <script>
 const $=s=>document.querySelector(s),f=$('#f'),log=$('#log'),q=$('#q');let pending=[],all=[];
 const session=window.VervePrompts?VervePrompts.createSession():{tables:[],load:async()=>{throw new Error("prompts.js was not found. Keep it in the same folder as this page.")},run:()=>({handled:false})};

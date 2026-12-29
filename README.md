@@ -2,21 +2,23 @@
 
 **Analyse · Visualise · Decide**
 
-Verve Analytics is a single-file data analysis page with a chat interface. Ask a question, attach your files, and the answers appear in the conversation as text, tables and charts.
+Verve Analytics is a browser-based data analysis page with a chat interface. Ask a question, attach your files, and the answers appear in the conversation as text, tables and charts.
 
 ## Quick start
 
-1. Keep `verve-analytics.html` and `prompts.js` in the same folder, then open the HTML file in any modern browser (Chrome, Edge, Firefox, Safari).
-2. Click **Upload Excel**, **Upload Word** or **Upload PDF** and choose a file (`.xlsx`, `.xls`, `.csv`, `.docx`, `.pdf`), or drag a file onto the prompt box.
-3. Send with a blank prompt to restructure the file, then type plain-text commands (see below). Type `help` to list them.
+1. Keep `verve-analytics.html`, `prompts.js`, `operations.js` and `parsers.js` in the same folder, then open the HTML file in a modern browser (Chrome, Edge, Firefox, Safari).
+2. Click the **paperclip** at the bottom left of the text box and choose **Upload PNG**, **Upload PDF**, **Upload Data** or **Upload Word**. You can also drag a file onto the box, or paste a table into it.
+3. Click the **paper plane** at the bottom right (or press Enter) to send. Files are organised automatically. Then type plain-text commands (see below), or `help` to list them.
 
-No installation or build step is needed. The page is one self-contained file with the logo embedded.
+No installation or build step is needed. The logo is embedded in the HTML file.
 
 ## Features
 
 - **Chat layout:** Your questions and the answers sit in one thread. There are no separate result tabs.
-- **File uploads:** Attach PNG images, PDF documents and Excel or CSV worksheets, using the buttons or drag and drop.
-- **Spreadsheet analysis:** Each answer includes a table of totals, averages, lowest and highest values, plus a bar chart of the first 10 rows.
+- **File uploads:** Attach PNG, PDF, Excel, CSV, TSV, TXT, JSON, JSON Lines and Word files from the paperclip menu or by drag and drop. The menu closes when you choose an option, click elsewhere or press Escape.
+- **Pasted data:** Paste a table (tab, comma, semicolon or pipe separated) or JSON into the text box.
+- **Calculations:** Arithmetic, statistics, row-by-row calculations and several steps in one message.
+- **General questions:** A message that is not a recognised command gets a table of totals, averages, lowest and highest values, plus a bar chart of the first 10 rows.
 - **Questions that work:** Mention a column name to focus on it, and use words like `total`, `average`, `highest` or `lowest`. For example: "Which sales is highest?"
 - **Suggestion buttons:** Quick follow-up questions appear under each answer.
 - **Files tab:** Preview everything you have attached, including the first 20 rows of each sheet.
@@ -26,10 +28,18 @@ No installation or build step is needed. The page is one self-contained file wit
 
 | File type | Status |
 |-----------|--------|
-| Excel (`.xlsx`, `.xls`), CSV, Word (`.docx`), PDF with selectable text | Restructured and analysed in the browser |
+| Excel (`.xlsx`, `.xls`), CSV, TSV, TXT, JSON (`.json`, `.jsonl`), Word (`.docx`), PDF with selectable text | Restructured and analysed in the browser |
 | PNG | Can be attached and previewed. Reading the contents needs an AI service. |
 
 PNG images and scanned PDFs need an AI/OCR service. Open-ended questions answered in words also need one.
+
+## Reading data (parsers.js)
+
+- Quoted CSV values may contain commas and line breaks.
+- In Excel, CSV, TSV, delimited TXT, JSON and pasted data, dates such as `25/12/2026` and Excel date cells become `YYYY-MM-DD`, so they sort correctly. An ambiguous date such as `03/04/2026` is read as day/month unless other values in that column show month/day.
+- Nested JSON fields become columns such as `customer.name`.
+- A TXT file without a clear delimiter is passed to `prompts.js` as lines of text.
+- Word and PDF files are read by `prompts.js`.
 
 ## Plain-text commands (prompts.js)
 
@@ -79,20 +89,37 @@ Parameter rules: one argument such as `SUM(Sales)` totals the whole column, seve
 - `show columns`, `show table`, `use sheet 2`
 - `undo`, `reset`, `download excel`, `download csv`
 
-Reading Word and PDF files uses the mammoth and pdf.js libraries, loaded from cdnjs along with SheetJS. If the page is opened without `prompts.js` beside it, it shows a message asking you to keep the files together.
+If `prompts.js` is missing, uploading a file shows a message asking you to keep it beside the page. The scripts load in this order: `prompts.js`, `operations.js`, `parsers.js`.
+
+## Calculations and multi-step commands (operations.js)
+
+| Goal | Example |
+|------|---------|
+| Calculator (no file needed) | `what is 15% of 200,000` |
+| Change a column | `increase Salary by 10%`, `add 500 to Fees`, `round Total to nearest 100` |
+| Combine columns | `multiply Price by Qty`, `subtract Cost from Revenue` |
+| Across each row | `total of Maths, English and Science` |
+| Row by row | `running total of Sales by Region`, `percentage change in Sales`, `3 row moving average of Sales` |
+| Numbering and blanks | `number the rows from 101`, `fill down Region` |
+| Statistics | `median of Score`, `standard deviation of Score by Class`, `90th percentile of Score`, `summary` |
+| Several steps | `remove duplicates, sort by Date then add running total of Amount` |
+
+If one step fails, none of the steps are applied. One `undo` reverses the whole chain.
 
 ## Privacy
 
-Spreadsheet files are read and calculated in your browser. Nothing is uploaded to a server.
+Your files and pasted data are read and calculated in your browser. Nothing is uploaded to a server.
 
 ## Requirements
 
 - A modern browser.
-- An internet connection on first load, for two external resources:
-  - [SheetJS](https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js) (reads Excel files)
+- An internet connection to load these external resources:
+  - [SheetJS](https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js) (Excel files)
+  - [mammoth](https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js) (Word files)
+  - [pdf.js](https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js) and its [worker](https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js) (PDF files)
   - Google Fonts (Montserrat). The page falls back to system fonts if it cannot load.
 
-To work fully offline, download the SheetJS script, place it next to the HTML file, and change the `<script src="...">` line to point to it.
+To work fully offline, download the scripts, point the `<script src="...">` lines to the local copies, and change the `WORKER` address in `prompts.js`.
 
 ## Connecting an AI service (optional)
 
@@ -102,7 +129,9 @@ To read PNG images or answer questions in words, edit the `legacyReply(a, text, 
 
 ```
 verve-analytics.html   The chat page: markup, styles and embedded logo
-prompts.js             The plain-text command engine, loaded by the page
+prompts.js             The plain-text command engine
+operations.js          Arithmetic, statistics and multi-step commands
+parsers.js             Reads data files and pasted tables
 README.md              This file
 ```
 

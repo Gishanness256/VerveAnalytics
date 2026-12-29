@@ -40,7 +40,12 @@ section{display:none;flex:1;min-height:0;overflow-y:auto}section.on{display:bloc
 textarea:not(:placeholder-shown)+.ghost{display:none}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:8px}.tray{margin-bottom:4px}
 .btn{font:600 13px Montserrat,system-ui,sans-serif;border:1px solid var(--g);border-radius:99px;padding:7px 13px;background:var(--bg);color:var(--ink);cursor:pointer}
-.go{margin-left:auto;background:#157a3a;color:#fff}
+.row{justify-content:space-between}
+.attach{position:relative}
+.icon{display:grid;place-items:center;width:40px;height:40px;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--bg);color:var(--ink);cursor:pointer}
+.go{background:#fff;color:#000;border-color:#000}
+.menu{position:absolute;left:0;bottom:48px;z-index:5;display:flex;flex-direction:column;gap:6px;width:max-content;padding:8px;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+.menu[hidden]{display:none}.menu .btn{text-align:left}
 button:focus-visible,textarea:focus-visible{outline:3px solid var(--lime)}.field textarea:focus-visible{outline:0}
 .note{text-align:center;color:var(--mute);font-size:12px;margin:8px 0 0}
 td.hl,th.hl{background:rgba(126,211,33,.22)}
@@ -55,15 +60,19 @@ h2{color:var(--g);margin-top:0}h3{font-size:15px;margin:20px 0 4px}
 <div class="tray" id="tray"></div>
 <div class="field"><textarea id="q" rows="1" placeholder=" " aria-label="What are you analysing today?"></textarea><div class="ghost" aria-hidden="true">What are you analysing today?</div></div>
 <div class="row">
-<button class="btn" data-a=".png,image/png">Upload PNG</button><button class="btn" data-a=".pdf,application/pdf">Upload PDF</button><button class="btn" data-a=".xlsx,.xls,.csv">Upload Excel</button><button class="btn" data-a=".docx">Upload Word</button>
-<button class="btn go" id="go">Send</button></div></div>
+<div class="attach">
+<button type="button" class="icon" id="clip" aria-label="Attach a file" title="Attach a file" aria-expanded="false" aria-controls="menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg></button>
+<div class="menu" id="menu" hidden><button class="btn" data-a=".png,image/png">Upload PNG</button><button class="btn" data-a=".pdf,application/pdf">Upload PDF</button><button class="btn" data-a=".xlsx,.xls,.csv,.tsv,.txt,.json,.jsonl">Upload Data</button><button class="btn" data-a=".docx">Upload Word</button></div>
+</div>
+<button type="button" class="icon go" id="go" aria-label="Send" title="Send"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg></button></div></div>
 <p class="note" id="err" role="status">Press Enter to send, Shift+Enter for a new line.</p></div>
 <input type="file" id="f" multiple hidden>
 </section>
 <section id="Files"><div class="page"><h2>My files</h2><div id="fl">No files yet. Attach files in the chat.</div></div></section>
-<section id="About"><div class="page"><h2>Analyse, visualise, decide</h2><p>Verve Analytics restructures scrambled data from Excel, CSV, Word and PDF files into a clean table, then sorts it and adds calculated columns from plain-text commands. Everything is calculated in your browser, so your files are not sent anywhere. PNG files can be attached, but reading images needs an AI service to be connected.</p></div></section>
+<section id="About"><div class="page"><h2>Analyse, visualise, decide</h2><p>Verve Analytics restructures scrambled data from Excel, CSV, TSV, TXT, JSON, Word and PDF files, or pasted tables, into a clean table, then sorts it and adds calculated columns from plain-text commands. Everything is calculated in your browser, so your files are not sent anywhere. PNG files can be attached, but reading images needs an AI service to be connected.</p></div></section>
 <script src="prompts.js"></script>
 <script src="operations.js"></script>
+<script src="parsers.js"></script>
 <script>
 const $=s=>document.querySelector(s),f=$('#f'),log=$('#log'),q=$('#q');let pending=[],all=[];
 const session=window.VervePrompts?VervePrompts.createSession():{tables:[],load:async()=>{throw new Error("prompts.js was not found. Keep it in the same folder as this page.")},run:()=>({handled:false})};
@@ -71,7 +80,11 @@ const el=(t,x,p)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;
 const fmt=n=>Number(n).toLocaleString(undefined,{maximumFractionDigits:2});
 function show(id){document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===id));document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.textContent===id));if(id==='Files')files()}
 [['Chat','Chat'],['Files','Files'],['About','About']].forEach(([n])=>{const b=el('button',n,$('nav'));b.role='tab';b.onclick=()=>show(n)});show('Chat');
-document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{f.accept=b.dataset.a;f.click()});
+const clip=$('#clip'),menu=$('#menu'),openMenu=o=>{menu.hidden=!o;clip.setAttribute('aria-expanded',o)};
+clip.onclick=()=>openMenu(menu.hidden);
+document.addEventListener('click',e=>{if(!e.target.closest('.attach'))openMenu(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden){openMenu(false);clip.focus()}});
+document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{openMenu(false);f.accept=b.dataset.a;f.click()});
 f.onchange=()=>{add([...f.files]);f.value=''};
 const box=$('#box');box.ondragover=e=>{e.preventDefault();box.classList.add('drag')};box.ondragleave=()=>box.classList.remove('drag');
 box.ondrop=e=>{e.preventDefault();box.classList.remove('drag');add([...e.dataTransfer.files])};
@@ -80,7 +93,7 @@ q.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}};$('
 function chip(i,p,x){const c=el('span',null,p);c.className='chip';if(/png$/i.test(i.file.name))el('img',null,c).src=i.url;el('span',i.file.name,c);if(x){const b=el('button','×',c);b.setAttribute('aria-label','Remove '+i.file.name);b.onclick=()=>{pending=pending.filter(y=>y!==i);tray()}}}
 function tray(){const t=$('#tray');t.textContent='';pending.forEach(i=>chip(i,t,1))}
 async function add(list){$('#err').textContent='';for(const x of list){
- if(!/\.(png|pdf|xlsx?|csv|docx)$/i.test(x.name)){$('#err').textContent=x.name+' was not added. Use PNG, PDF, Excel, CSV or Word.';continue}
+ if(!/\.(png|pdf|xlsx?|csv|tsv|txt|jsonl?|docx)$/i.test(x.name)){$('#err').textContent=x.name+' was not added. Use PNG, PDF, Excel, CSV, TSV, TXT, JSON or Word.';continue}
  const i={file:x,url:URL.createObjectURL(x)};
  pending.push(i)}tray()}
 function scroll(){const t=$('#thread');t.scrollTop=t.scrollHeight}
@@ -98,7 +111,7 @@ function tbl(a,v,hl){const w=el('div',null,a);w.className='wrap';const t=el('tab
  if(v.rows.length>10){const b=el('button','Show all '+v.rows.length+' rows',a);b.className='btn';b.onclick=()=>{draw(v.rows.length);b.remove()}}}
 function chips(a,list){const g=el('div',null,a);g.className='sug';list.forEach(([l,c])=>{const b=el('button',l,g);b.onclick=()=>{q.value=c;send()}})}
 async function reply(a,text,sent){
- const png=sent.filter(i=>/\.png$/i.test(i.file.name)),docs=sent.filter(i=>/\.(xlsx?|csv|docx|pdf)$/i.test(i.file.name));
+ const png=sent.filter(i=>/\.png$/i.test(i.file.name)),docs=sent.filter(i=>/\.(xlsx?|csv|tsv|txt|jsonl?|docx|pdf)$/i.test(i.file.name));
  if(png.length)el('p','I attached '+png.map(i=>i.file.name).join(', ')+', but reading images needs an AI service connected to this page.',a);
  for(const i of docs){try{const items=await session.load(i.file);i.data=true;i.sheets=items.map(x=>({name:x.title,rows:[x.view.cols,...x.view.rows]}));
   items.forEach((x,k)=>{el('p','Loaded '+x.title+': '+x.view.rows.length+' rows and '+x.view.cols.length+' columns.',a);x.notes.forEach(n=>el('p',n,a));if(!k){tbl(a,x.view);
@@ -109,7 +122,7 @@ async function reply(a,text,sent){
  if(r.handled){lines(a,r.message);if(r.table&&r.action!=='download')tbl(a,r.table,r.hl);
   if(r.action==='download'){const n=VervePrompts.exportTable(r.table,r.format);el('p','Downloaded '+n+'.',a)}
   else if(r.table&&r.ok)chips(a,[...(r.changed?[['Undo','undo']]:[]),['Download Excel','download excel'],['Download CSV','download csv']]);return}
- if(session.tables.length)legacyReply(a,text,sent);else if(!png.length)el('p','Attach an Excel, CSV, Word or PDF file first, then give me a command. Type help to see what I can do.',a)}
+ if(session.tables.length)legacyReply(a,text,sent);else if(!png.length)el('p','Attach a data, Word or PDF file or paste a table first, then give me a command. Type help to see what I can do.',a)}
 function legacyReply(a,text,sent){
  const sheets=session.tables.map(T=>({name:T.name,rows:[T.cols,...T.rows]})).filter(s=>s.rows.length>1),low=text.toLowerCase();
  if(!sheets.length)return;el('p','Here is what your data shows.',a);

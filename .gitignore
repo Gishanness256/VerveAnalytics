@@ -1,0 +1,31 @@
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors
+.vscode/
+.idea/
+*.swp
+*~
+
+# Dependencies and package archives
+node_modules/
+*.tgz
+
+# Logs and temp files
+*.log
+tmp/
+
+# Secrets
+.env
+.env.*
+*.key
+*.pem
+
+# Data files analyzed with the app (may be private)
+*.xlsx
+*.xls
+*.csv
+*.pdf
+*.docx

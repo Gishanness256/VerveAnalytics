@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Verve Analytics</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="pdf.min.js"></script>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap');
 :root{color-scheme:light;--bg:#fff;--soft:#f1f8ee;--ink:#0c2e1a;--mute:#4f6b59;--g:#157a3a;--lime:#7ed321;--line:#cfe3c9;--me:#157a3a;--meink:#fff}
@@ -76,73 +76,4 @@ h2{color:var(--g);margin-top:0}h3{font-size:15px;margin:20px 0 4px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 <script src="export.js"></script>
-<script>
-const $=s=>document.querySelector(s),f=$('#f'),log=$('#log'),q=$('#q');let pending=[],all=[];
-const session=window.VervePrompts?VervePrompts.createSession():{tables:[],load:async()=>{throw new Error("prompts.js was not found. Keep it in the same folder as this page.")},run:()=>({handled:false})};
-const el=(t,x,p)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;p&&p.appendChild(e);return e};
-const fmt=n=>Number(n).toLocaleString(undefined,{maximumFractionDigits:2});
-function show(id){document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===id));document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.textContent===id));if(id==='Files')files()}
-[['Chat','Chat'],['Files','Files'],['About','About']].forEach(([n])=>{const b=el('button',n,$('nav'));b.role='tab';b.onclick=()=>show(n)});show('Chat');
-const clip=$('#clip'),menu=$('#menu'),openMenu=o=>{menu.hidden=!o;clip.setAttribute('aria-expanded',o)};
-clip.onclick=()=>openMenu(menu.hidden);
-document.addEventListener('click',e=>{if(!e.target.closest('.attach'))openMenu(false)});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden){openMenu(false);clip.focus()}});
-document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{openMenu(false);f.accept=b.dataset.a;f.click()});
-f.onchange=()=>{add([...f.files]);f.value=''};
-const box=$('#box');box.ondragover=e=>{e.preventDefault();box.classList.add('drag')};box.ondragleave=()=>box.classList.remove('drag');
-box.ondrop=e=>{e.preventDefault();box.classList.remove('drag');add([...e.dataTransfer.files])};
-q.oninput=()=>{q.style.height='28px';q.style.height=Math.min(q.scrollHeight,160)+'px'};
-q.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}};$('#go').onclick=send;
-function chip(i,p,x){const c=el('span',null,p);c.className='chip';if(/png$/i.test(i.file.name))el('img',null,c).src=i.url;el('span',i.file.name,c);if(x){const b=el('button','×',c);b.setAttribute('aria-label','Remove '+i.file.name);b.onclick=()=>{pending=pending.filter(y=>y!==i);tray()}}}
-function tray(){const t=$('#tray');t.textContent='';pending.forEach(i=>chip(i,t,1))}
-async function add(list){$('#err').textContent='';for(const x of list){
- if(!/\.(png|pdf|xlsx?|csv|tsv|txt|jsonl?|docx)$/i.test(x.name)){$('#err').textContent=x.name+' was not added. Use PNG, PDF, Excel, CSV, TSV, TXT, JSON or Word.';continue}
- const i={file:x,url:URL.createObjectURL(x)};
- pending.push(i)}tray()}
-function scroll(){const t=$('#thread');t.scrollTop=t.scrollHeight}
-function bubble(who){const m=el('div',null,log);m.className='msg '+who;const b=el('div',null,m);b.className='bub';return b}
-function stats(s){const[h,...rows]=s.rows;return Array.from(h,(n,j)=>{const pairs=rows.filter(r=>typeof r[j]==='number').map(r=>[String(r[0]??''),r[j]]);if(!pairs.length||pairs.length<rows.length/2)return;const v=pairs.map(p=>p[1]),sum=v.reduce((a,b)=>a+b,0);const hi=pairs.reduce((a,b)=>b[1]>a[1]?b:a),lo=pairs.reduce((a,b)=>b[1]<a[1]?b:a);return{name:String(n??'Column '+(j+1)),pairs,sum,avg:sum/v.length,min:lo,max:hi}}).filter(Boolean)}
-function send(){const text=q.value.trim();if(!text&&!pending.length){$('#err').textContent='Type a question or attach a file first.';return}
- $('#err').textContent='';$('#welcome')?.remove();
- const sent=pending;pending=[];all.push(...sent);tray();q.value='';q.oninput();
- const u=bubble('me');if(text)el('p',text,u);sent.forEach(i=>chip(i,u));scroll();
- const a=bubble('ai');const d=el('span',null,a);d.className='dots';d.setAttribute('aria-label','Analysing');[1,2,3].forEach(()=>el('i',null,d));scroll();
- setTimeout(async()=>{a.textContent='';try{await reply(a,text,sent)}catch(e){el('p',e.message,a)}scroll()},400)}
-function lines(a,s){String(s).split('\n').forEach(l=>el('p',l,a))}
-function tbl(a,v,hl){const w=el('div',null,a);w.className='wrap';const t=el('table',null,w),cell=c=>typeof c==='number'?String(Math.round(c*100)/100):c;
- const draw=n=>{t.textContent='';const h=el('tr',null,t);v.cols.forEach((c,j)=>{const x=el('th',c,h);if(j===hl)x.className='hl'});v.rows.slice(0,n).forEach(r=>{const tr=el('tr',null,t);r.forEach((c,j)=>{const x=el('td',cell(c),tr);if(j===hl)x.className='hl'})})};draw(10);
- if(v.rows.length>10){const b=el('button','Show all '+v.rows.length+' rows',a);b.className='btn';b.onclick=()=>{draw(v.rows.length);b.remove()}}}
-function chips(a,list){const g=el('div',null,a);g.className='sug';list.forEach(([l,c])=>{const b=el('button',l,g);b.onclick=()=>{q.value=c;send()}})}
-async function reply(a,text,sent){
- const png=sent.filter(i=>/\.png$/i.test(i.file.name)),docs=sent.filter(i=>/\.(xlsx?|csv|tsv|txt|jsonl?|docx|pdf)$/i.test(i.file.name));
- if(png.length)el('p','I attached '+png.map(i=>i.file.name).join(', ')+', but reading images needs an AI service connected to this page.',a);
- for(const i of docs){try{const items=await session.load(i.file);i.data=true;i.sheets=items.map(x=>({name:x.title,rows:[x.view.cols,...x.view.rows]}));
-  items.forEach((x,k)=>{el('p','Loaded '+x.title+': '+x.view.rows.length+' rows and '+x.view.cols.length+' columns.',a);x.notes.forEach(n=>el('p',n,a));if(!k){tbl(a,x.view);
-   const num=x.view.cols.find((c,j)=>x.view.rows.some(r=>typeof r[j]==='number'));chips(a,[['help','help'],...(num?[['Sort by '+num+' descending','sort by '+num+' descending'],['Total '+num,'what is the total of '+num]]:[])])}})}
-  catch(e){el('p',e.message,a)}}
- if(!text)return;
- const r=session.run(text);
- if(r.handled){lines(a,r.message);if(r.table&&r.action!=='download')tbl(a,r.table,r.hl);
-  if(r.action==='download'){const n=VervePrompts.exportTable(r.table,r.format);el('p','Downloaded '+n+'.',a)}
-  else if(r.table&&r.ok)chips(a,[...(r.changed?[['Undo','undo']]:[]),['Download Excel','download excel'],['Download CSV','download csv'],['Download Word','download word'],['Download PDF','download pdf']]);return}
- if(session.tables.length)legacyReply(a,text,sent);else if(!png.length)el('p','Attach a data, Word or PDF file or paste a table first, then give me a command. Type help to see what I can do.',a)}
-function legacyReply(a,text,sent){
- const sheets=session.tables.map(T=>({name:T.name,rows:[T.cols,...T.rows]})).filter(s=>s.rows.length>1),low=text.toLowerCase();
- if(!sheets.length)return;el('p','Here is what your data shows.',a);
- sheets.forEach(s=>{const cols=stats(s);if(!cols.length){el('p',s.name+' has no number columns to analyse.',a);return}
-  const hit=cols.filter(c=>low.includes(c.name.toLowerCase())),use=hit.length?hit:cols;
-  if(sheets.length>1||hit.length||!text)el('h3',s.name,a);
-  if(hit.length)use.forEach(c=>{let t=c.name+': total '+fmt(c.sum)+', average '+fmt(c.avg)+' across '+c.pairs.length+' rows.';
-   if(/high|max|top|best|most|largest/.test(low))t='Highest '+c.name+' is '+fmt(c.max[1])+(c.max[0]?' ('+c.max[0]+')':'')+'.';
-   else if(/low|min|worst|least|smallest/.test(low))t='Lowest '+c.name+' is '+fmt(c.min[1])+(c.min[0]?' ('+c.min[0]+')':'')+'.';
-   else if(/avg|average|mean/.test(low))t='Average '+c.name+' is '+fmt(c.avg)+'.';
-   else if(/total|sum/.test(low))t='Total '+c.name+' is '+fmt(c.sum)+'.';el('p',t,a)});
-  const w=el('div',null,a);w.className='wrap';const tb=el('table',null,w),hd=el('tr',null,tb);['Column','Total','Average','Lowest','Highest'].forEach(x=>el('th',x,hd));
-  use.forEach(c=>{const tr=el('tr',null,tb);[c.name,fmt(c.sum),fmt(c.avg),fmt(c.min[1]),fmt(c.max[1])].forEach(x=>el('td',x,tr))});
-  const c=use[0],g=el('div',null,a);g.className='bars';el('p',c.name+' by '+String(s.rows[0][0]??'row')+' (first 10)',a).style.cssText='margin:10px 0 0;font-weight:600;font-size:13px';a.insertBefore(a.lastChild,g);
-  const top=Math.max(...c.pairs.slice(0,10).map(p=>Math.abs(p[1])))||1;c.pairs.slice(0,10).forEach(p=>{const r=el('div',null,g);el('span',p[0],r);el('i',null,r).style.width=Math.abs(p[1])/top*60+'%';el('b',fmt(p[1]),r)})});
- const sg=el('div',null,a);sg.className='sug';['Which value is highest?','Show averages','Show totals'].forEach(x=>{const b=el('button',x,sg);b.onclick=()=>{q.value=x;send()}})}
-function files(){const d=$('#fl');d.textContent='';if(!all.length){d.textContent='No files yet. Attach files in the chat.';return}
- all.forEach(i=>{el('h3',i.file.name,d);if(/png$/i.test(i.file.name)){const m=el('img',null,d);m.src=i.url;m.style.cssText='max-width:240px;border-radius:8px'}
-  (i.sheets||[]).forEach(s=>{el('p',s.name+': first 20 rows',d);const w=el('div',null,d);w.className='wrap';const t=el('table',null,w);s.rows.slice(0,21).forEach((r,n)=>{const tr=el('tr',null,t);Array.from(r,v=>el(n?'td':'th',v??'',tr))})})})}
-</script></body></html>
+<script src="ui.js"></script></body></html>

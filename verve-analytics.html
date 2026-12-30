@@ -73,6 +73,9 @@ h2{color:var(--g);margin-top:0}h3{font-size:15px;margin:20px 0 4px}
 <script src="prompts.js"></script>
 <script src="operations.js"></script>
 <script src="parsers.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="export.js"></script>
 <script>
 const $=s=>document.querySelector(s),f=$('#f'),log=$('#log'),q=$('#q');let pending=[],all=[];
 const session=window.VervePrompts?VervePrompts.createSession():{tables:[],load:async()=>{throw new Error("prompts.js was not found. Keep it in the same folder as this page.")},run:()=>({handled:false})};
@@ -121,7 +124,7 @@ async function reply(a,text,sent){
  const r=session.run(text);
  if(r.handled){lines(a,r.message);if(r.table&&r.action!=='download')tbl(a,r.table,r.hl);
   if(r.action==='download'){const n=VervePrompts.exportTable(r.table,r.format);el('p','Downloaded '+n+'.',a)}
-  else if(r.table&&r.ok)chips(a,[...(r.changed?[['Undo','undo']]:[]),['Download Excel','download excel'],['Download CSV','download csv']]);return}
+  else if(r.table&&r.ok)chips(a,[...(r.changed?[['Undo','undo']]:[]),['Download Excel','download excel'],['Download CSV','download csv'],['Download Word','download word'],['Download PDF','download pdf']]);return}
  if(session.tables.length)legacyReply(a,text,sent);else if(!png.length)el('p','Attach a data, Word or PDF file or paste a table first, then give me a command. Type help to see what I can do.',a)}
 function legacyReply(a,text,sent){
  const sheets=session.tables.map(T=>({name:T.name,rows:[T.cols,...T.rows]})).filter(s=>s.rows.length>1),low=text.toLowerCase();

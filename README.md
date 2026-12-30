@@ -6,7 +6,7 @@ Verve Analytics is a browser-based data analysis page with a chat interface. Ask
 
 ## Quick start
 
-1. Keep `verve-analytics.html`, `prompts.js`, `operations.js` and `parsers.js` in the same folder, then open the HTML file in a modern browser (Chrome, Edge, Firefox, Safari).
+1. Keep `verve-analytics.html`, `prompts.js`, `operations.js`, `parsers.js` and `export.js` in the same folder, then open the HTML file in a modern browser (Chrome, Edge, Firefox, Safari).
 2. Click the **paperclip** at the bottom left of the text box and choose **Upload PNG**, **Upload PDF**, **Upload Data** or **Upload Word**. You can also drag a file onto the box, or paste a table into it.
 3. Click the **paper plane** at the bottom right (or press Enter) to send. Files are organised automatically. Then type plain-text commands (see below), or `help` to list them.
 
@@ -89,7 +89,7 @@ Parameter rules: one argument such as `SUM(Sales)` totals the whole column, seve
 - `show columns`, `show table`, `use sheet 2`
 - `undo`, `reset`, `download excel`, `download csv`
 
-If `prompts.js` is missing, uploading a file shows a message asking you to keep it beside the page. The scripts load in this order: `prompts.js`, `operations.js`, `parsers.js`.
+If `prompts.js` is missing, uploading a file shows a message asking you to keep it beside the page. The scripts load in this order: `prompts.js`, `operations.js`, `parsers.js`, `export.js`.
 
 ## Calculations and multi-step commands (operations.js)
 
@@ -106,6 +106,14 @@ If `prompts.js` is missing, uploading a file shows a message asking you to keep 
 
 If one step fails, none of the steps are applied. One `undo` reverses the whole chain.
 
+## Downloads (export.js)
+
+Type `download` followed by `excel`, `csv`, `tsv`, `json`, `text`, `markdown`, `word` or `pdf`. There are also buttons for Excel, CSV, Word and PDF under answers that show a table.
+
+- Word downloads are `.doc` files.
+- The PDF font supports Latin characters only. Use Word or Excel for other scripts.
+- In CSV and TSV files, text that looks like a formula gets a leading apostrophe.
+
 ## Privacy
 
 Your files and pasted data are read and calculated in your browser. Nothing is uploaded to a server.
@@ -117,6 +125,7 @@ Your files and pasted data are read and calculated in your browser. Nothing is u
   - [SheetJS](https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js) (Excel files)
   - [mammoth](https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js) (Word files)
   - [pdf.js](https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js) and its [worker](https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js) (PDF files)
+  - [jsPDF](https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js) and [jsPDF-AutoTable](https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js) (PDF downloads)
   - Google Fonts (Montserrat). The page falls back to system fonts if it cannot load.
 
 To work fully offline, download the scripts, point the `<script src="...">` lines to the local copies, and change the `WORKER` address in `prompts.js`.
@@ -132,6 +141,7 @@ verve-analytics.html   The chat page: markup, styles and embedded logo
 prompts.js             The plain-text command engine
 operations.js          Arithmetic, statistics and multi-step commands
 parsers.js             Reads data files and pasted tables
+export.js              Downloads tables in different formats
 README.md              This file
 ```
 

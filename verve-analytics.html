@@ -72,8 +72,21 @@ h2{color:var(--g);margin-top:0}h3{font-size:15px;margin:20px 0 4px}
 <section id="About"><div class="page"><h2>Analyse, visualise, decide</h2><p>Verve Analytics restructures scrambled data from Excel, CSV, TSV, TXT, JSON, Word and PDF files, or pasted tables, into a clean table, then sorts it and adds calculated columns from plain-text commands. Everything is calculated in your browser, so your files are not sent anywhere. PNG files can be attached, but reading images needs an AI service to be connected.</p></div></section>
 <script src="prompts.js"></script>
 <script src="operations.js"></script>
+<script src="tesseract.min.js"></script>
+<script>
+// Reads the text in a PNG (File or Blob) with Tesseract OCR.
+window.readPng = async function (file) {
+  const worker = await Tesseract.createWorker('eng', 1, { workerPath: 'worker.min.js' });
+  try {
+    const { data } = await worker.recognize(file);
+    return data.text;
+  } finally {
+    await worker.terminate();
+  }
+};
+</script>
 <script src="parsers.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 <script src="export.js"></script>
 <script src="ui.js"></script></body></html>

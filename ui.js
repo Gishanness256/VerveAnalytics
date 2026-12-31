@@ -16,6 +16,9 @@ let table = null;          // {cols:[], rows:[[]]}
 let title = 'data';
 let history = [];
 let busy = false;
+let sources = [];          // last PNG, JPG or PDF files, for "convert to word / excel"
+const isSource = f => /\.(png|jpe?g|pdf)$/i.test(f.name);
+window.VERVE_OCR = window.VERVE_OCR || { workerPath: 'worker.min.js' };
 
 /* ---------- tabs ---------- */
 const nav = document.querySelector('nav');
@@ -142,7 +145,7 @@ async function readPdf(file) {
     }
     flush();
   }
-  if (!lines.length) throw new Error('This PDF has no selectable text (it may be a scan). Upload a PNG of the page instead.');
+  if (!lines.length) throw new Error('This PDF has no selectable text (it may be a scan). Type convert to word or convert to excel instead.');
   const widest = lines.reduce((m, l) => Math.max(m, l.length), 0);
   const head = lines.find(l => l.length === widest);
   const mid = c => (c.x + c.end) / 2;
@@ -178,7 +181,7 @@ async function readFile(file) {
   }
   let rows;
   if (ext === 'pdf') rows = await readPdf(file);
-  else if (ext === 'png') rows = textRows(await readPng(file));
+  else if (ext === 'png' || ext === 'jpg' || ext === 'jpeg') rows = textRows(await readPng(file));
   else if (ext === 'docx') {
     const m = need('mammoth', 'mammoth.browser.min.js');
     const arrayBuffer = await file.arrayBuffer();
@@ -305,6 +308,9 @@ function suggestions() {
   const n = table.cols.find((c, i) => table.rows.some(r => num(r[i]) !== null));
   const list = [n && `sort by ${n} descending`, n && `chart ${n}`, n && `total ${n}`,
                 'export excel', 'export pdf', 'help'].filter(Boolean);
+  return buttons(list);
+}
+function buttons(list) {
   return el('div', { className: 'sug' }, ...list.map(s => el('button', { type: 'button', textContent: s, onclick: () => send(s) })));
 }
 const reply = (text, highlight) => say('ai', para(text), tableView(table, highlight), suggestions());
@@ -315,7 +321,7 @@ const HELP = [
   'filter Sales > 1000 and Region = North', 'add column Total = Price * Qty',
   'add column Status = if Sales > 1000 then High else Low', 'rename column Qty to Quantity',
   'remove column Notes', 'total Sales  (also average, min, max, count)',
-  'chart Sales by Region', 'undo', 'use <file or sheet name>', 'export csv / excel / pdf',
+  'chart Sales by Region', 'convert to word / excel  (PNG, JPG or PDF)', 'undo', 'use <file or sheet name>', 'export csv / excel / pdf',
   'You can also paste a table straight into the box.'
 ];
 const change = next => { history.push(table); if (history.length > 50) history.shift(); table = next; };
@@ -450,6 +456,14 @@ function exportAs(kind) {
   }
 }
 
+/* ---------- PNG / JPG / PDF to Word and Excel ---------- */
+async function convert(formats, list) {
+  const lib = need('VerveConvert', 'convert.js');
+  if (!list.length) throw new Error('Attach a PNG, JPG or PDF first, then type convert to word or convert to excel.');
+  if (window.pdfjsLib) window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
+  await lib.convert(list, formats);
+}
+
 /* ---------- attachments and sending ---------- */
 function chip(file, onRemove) {
   const c = el('span', { className: 'chip' }, file.name);
@@ -484,8 +498,22 @@ async function send(typed) {
   const lines = text.split('\n').filter(l => l.trim());
   const pasted = lines.length > 1 && /\t|,|\||;|\S\s{2,}\S/.test(lines[0]);
   say('me', ...attached.map(f => chip(f)), para(pasted ? `Pasted table (${lines.length} lines)` : text));
+  const incoming = [...attached].filter(isSource);
+  if (incoming.length) sources = incoming;
+  const request = !pasted && window.VervePrompts?.conversionRequest(text);
+  if (request) {                       // convert the files themselves; no table reading needed
+    try {
+      const skipped = [...attached].filter(f => !isSource(f));
+      if (skipped.length) say('ai', para(`Not converted (only PNG, JPG and PDF): ${skipped.map(f => f.name).join(', ')}. Attach again without a convert command to analyse.`));
+      await convert(request.formats, attached.length ? incoming : sources);
+    } catch (e) {
+      say('ai', para(e.message || String(e)));
+    }
+    busy = false;
+    return;
+  }
   const dots = say('ai', el('span', { className: 'dots' }, el('i'), el('i'), el('i')));
-  note.textContent = attached.some(f => /\.png$/i.test(f.name)) ? 'Reading the image. The first time can take a while.' : HINT;
+  note.textContent = attached.some(f => /\.(png|jpe?g)$/i.test(f.name)) ? 'Reading the image. The first time can take a while.' : HINT;
   await new Promise(r => setTimeout(r, 30));
   const done = [];
   for (const f of attached) {
@@ -499,13 +527,15 @@ async function send(typed) {
       done.push([`${f.name}: ${first.table.rows.length} rows, ${first.table.cols.length} columns.` +
                  (others.length ? ` Also here: ${others.join(', ')} (type use and the name).` : ''), first.table]);
     } catch (e) {
-      say('ai', para(`${f.name}: ${e.message || e}`));
+      const bub = say('ai', para(`${f.name}: ${e.message || e}`));
+      if (isSource(f)) bub.append(buttons(['convert to word', 'convert to excel']));
     }
   }
   dots.parentElement.remove();
   note.textContent = HINT;
   renderFiles();
   done.forEach(([msg, t]) => say('ai', para(msg), tableView(t), suggestions()));
+  if (incoming.length && done.length) say('ai', para('Need an editable copy of the original?'), buttons(['convert to word', 'convert to excel']));
   try {
     if (pasted) {
       const t = clean(textRows(text));

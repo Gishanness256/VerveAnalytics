@@ -315,6 +315,26 @@ function compile(src, T) {
 }
 
 /* ---------- 4. SESSION + COMMANDS ---------- */
+/* "convert to word", "turn this PDF into Excel", "make it editable" -> { formats: ['docx', 'xlsx'] } or null.
+   A bare "convert" still means restructure, and "export excel" still exports the current table. */
+const KIND = '(?:(?:an?|editable|ms|microsoft)\\s+)*(?:word|docx|excel|xlsx|spreadsheet|document)s?(?:\\s+(?:document|file|sheet|spreadsheet|workbook|format)s?)*';
+const KINDS = `(${KIND}(?:\\s*(?:,|&|\\+|/|\\band\\b|\\bor\\b)\\s*${KIND})*)`;
+const CONVERT = [
+  new RegExp(`^(?:convert|turn|transform|change)\\b.*?\\b(?:to|into|as)\\s+${KINDS}$`, 'i'),
+  new RegExp(`^(?:png|jpe?g|pdf|image|photo|picture|scan)s?\\s+(?:to|into)\\s+${KINDS}$`, 'i'),
+  /^(?:convert|make)\s+(?:(?:it|this|that|them|these)\s+|(?:the\s+|my\s+)?(?:pngs?|jpe?gs?|pdfs?|images?|photos?|pictures?|scans?|files?)\s+)?editable()$/i
+];
+function conversionRequest(raw) {
+  const t = cl(raw).replace(/[.!?]+$/, '').replace(/^(?:(?:please|pls|kindly|can you|could you|would you|i want to|i would like to|i'd like to)\s+)+/i, '').replace(/\s+please$/i, '');
+  for (const re of CONVERT) {
+    const m = t.match(re); if (!m) continue;
+    const formats = [];
+    if (/word|docx/i.test(m[1])) formats.push('docx');
+    if (/excel|xlsx|spreadsheet/i.test(m[1])) formats.push('xlsx');
+    return { formats: formats.length ? formats : ['docx', 'xlsx'] };
+  }
+  return null;
+}
 const HELP = [
   'Here is what you can tell me, in plain text:',
   '• Restructure: "restructure", "restructure into 4 columns", "restructure with columns Name, Age, City"',
@@ -325,6 +345,7 @@ const HELP = [
   '• Excel functions work too: SUM, AVERAGE, MIN, MAX, COUNT, MEDIAN, SUMIF, COUNTIF, AVERAGEIF, ROUND, ABS, SQRT, POWER, MOD, IF, AND, OR, NOT, UPPER, LOWER, CONCAT',
   '• Summaries: "total Sales by Region", "average Score per Class", "what is the average of Sales"',
   '• Tidy up: "keep rows where Sales > 100", "remove rows where Region is North", "remove duplicates", "rename column Qty to Quantity", "delete column Notes"',
+  '• Convert PNG, JPG or PDF: "convert to word", "convert to excel", "convert to editable docx and xlsx"',
   '• Other: "show columns", "show table", "undo", "reset", "download excel", "download csv"'
 ].join('\n');
 
@@ -368,6 +389,9 @@ function createSession() {
       if (!n) throw new Error('I could not find that table. Your tables are: ' + S.tables.map((x, i) => `${i + 1}. ${x.name}`).join(', '));
       S.active = n; return { handled: true, ok: true, message: `Now working on ${n.name}.`, table: view(n) };
     }
+    /* image / PDF to Word and Excel (the interface does the work: action "convert") */
+    const cv = conversionRequest(t);
+    if (cv) return { handled: true, ok: true, action: 'convert', formats: cv.formats, message: 'Converting your file.' };
     /* restructure */
     if (/^(?:re-?organi[sz]e|organi[sz]e|restructure|re-?structure|tidy|clean(?:\s+up)?|structure|convert)\b/.test(L)) {
       need(); const b = build(T.src, hintsOf(t)); if (!b) throw new Error('I could not find data to restructure.');
@@ -488,5 +512,5 @@ function exportTable(v, kind) {
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); return name;
 }
 
-g.VervePrompts = { version: '1.0', createSession, exportTable, help: HELP };
+g.VervePrompts = { version: '1.0', createSession, exportTable, conversionRequest, help: HELP };
 })(typeof window !== 'undefined' ? window : globalThis);

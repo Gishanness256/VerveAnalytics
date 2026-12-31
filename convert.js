@@ -1,7 +1,7 @@
 /*  Verve Analytics - convert.js
     Converts PNG, JPG and PDF files into editable .docx and .xlsx files, in the browser.
     Uses SheetJS (xlsx), pdf.js (PDF) and Tesseract.js (images and scanned pages).
-    Load it last. It adds its own menu button, so ui.js needs no changes.
+    Load it last. Adds a menu button; ui.js calls VerveConvert.convert() for typed commands.
     Also exposes window.VerveConvert. */
 (function (g) {
 'use strict';
@@ -262,7 +262,7 @@ function el(tag, cls, text, parent) {
   const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; if (parent) parent.appendChild(e); return e;
 }
 function setup() {
-  const menu = document.getElementById('menu'), log = document.getElementById('log'), thread = document.getElementById('thread');
+  const menu = document.getElementById('menu'), log = document.getElementById('log');
   if (!menu || !log) return;
   const input = el('input', '', '', document.body);
   input.type = 'file'; input.multiple = true; input.hidden = true; input.id = 'convertFile';
@@ -273,34 +273,39 @@ function setup() {
     const clip = document.getElementById('clip'); if (clip) clip.setAttribute('aria-expanded', 'false');
     input.click();
   });
-  let queue = Promise.resolve();                    /* one file at a time, to save memory */
-  input.addEventListener('change', () => {
-    [...input.files].forEach(file => {
-      const welcome = document.getElementById('welcome'); if (welcome) welcome.hidden = true;
-      const bub = el('div', 'bub', '', el('div', 'msg ai', '', log));
-      el('p', '', `Converting ${file.name}`, bub);
-      const status = el('p', '', 'Waiting…', bub); status.setAttribute('role', 'status');
-      const bottom = () => { if (thread) thread.scrollTop = thread.scrollHeight; };
-      bottom();
-      queue = queue.then(async () => {
-        try {
-          const pages = await read(file, t => { status.textContent = t; });
-          const base = file.name.replace(/\.[^.]+$/, '');
-          const tables = pages.flat().filter(b => b.type === 'table').length;
-          status.textContent = `Ready: ${pages.length} page${pages.length > 1 ? 's' : ''}, ${tables} table${tables === 1 ? '' : 's'} found. Check names and figures against the original.`;
-          const row = el('div', 'sug', '', bub);
-          [['Download Word (.docx)', '.docx', toDocx], ['Download Excel (.xlsx)', '.xlsx', toXlsx]].forEach(([label, ext, make]) => {
-            const b = el('button', '', label, row); b.type = 'button';
-            b.addEventListener('click', () => { try { save(make(pages), base + ext); } catch (e) { status.textContent = e.message; } });
-          });
-        } catch (e) { status.textContent = e && e.message ? e.message : 'That file could not be converted.'; }
-        bottom();
-      });
-    });
-    input.value = '';
-  });
+  input.addEventListener('change', () => { convert([...input.files]); input.value = ''; });
 }
 
-g.VerveConvert = { read, layout, toDocx, toXlsx };
+/* Shows progress and download buttons in the chat. formats: ['docx'], ['xlsx'] or both. */
+let queue = Promise.resolve();                      /* one file at a time, to save memory */
+function convert(files, formats = ['docx', 'xlsx']) {
+  const log = document.getElementById('log'), thread = document.getElementById('thread');
+  [...files].forEach(file => {
+    const welcome = document.getElementById('welcome'); if (welcome) welcome.hidden = true;
+    const bub = el('div', 'bub', '', el('div', 'msg ai', '', log));
+    el('p', '', `Converting ${file.name}`, bub);
+    const status = el('p', '', 'Waiting…', bub); status.setAttribute('role', 'status');
+    const bottom = () => { if (thread) thread.scrollTop = thread.scrollHeight; };
+    bottom();
+    queue = queue.then(async () => {
+      try {
+        const pages = await read(file, t => { status.textContent = t; });
+        const base = file.name.replace(/\.[^.]+$/, '');
+        const tables = pages.flat().filter(b => b.type === 'table').length;
+        status.textContent = `Ready: ${pages.length} page${pages.length > 1 ? 's' : ''}, ${tables} table${tables === 1 ? '' : 's'} found. Check names and figures against the original.`;
+        const row = el('div', 'sug', '', bub);
+        [['Download Word (.docx)', 'docx', toDocx], ['Download Excel (.xlsx)', 'xlsx', toXlsx]]
+          .filter(([, kind]) => formats.includes(kind)).forEach(([label, kind, make]) => {
+            const b = el('button', '', label, row); b.type = 'button';
+            b.addEventListener('click', () => { try { save(make(pages), `${base}.${kind}`); } catch (e) { status.textContent = e.message; } });
+          });
+      } catch (e) { status.textContent = e && e.message ? e.message : 'That file could not be converted.'; }
+      bottom();
+    });
+  });
+  return queue;
+}
+
+g.VerveConvert = { read, layout, toDocx, toXlsx, convert };
 if (typeof document !== 'undefined') setup();
 })(typeof window !== 'undefined' ? window : globalThis);

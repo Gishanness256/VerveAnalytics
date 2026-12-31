@@ -62,7 +62,7 @@ h2{color:var(--g);margin-top:0}h3{font-size:15px;margin:20px 0 4px}
 <div class="row">
 <div class="attach">
 <button type="button" class="icon" id="clip" aria-label="Attach a file" title="Attach a file" aria-expanded="false" aria-controls="menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg></button>
-<div class="menu" id="menu" hidden><button class="btn" data-a=".png,image/png">Upload PNG</button><button class="btn" data-a=".pdf,application/pdf">Upload PDF</button><button class="btn" data-a=".xlsx,.xls,.csv,.tsv,.txt,.json,.jsonl">Upload Data</button><button class="btn" data-a=".docx">Upload Word</button></div>
+<div class="menu" id="menu" hidden><button class="btn" data-a=".png,.jpg,.jpeg,image/png,image/jpeg">Upload PNG / JPG</button><button class="btn" data-a=".pdf,application/pdf">Upload PDF</button><button class="btn" data-a=".xlsx,.xls,.csv,.tsv,.txt,.json,.jsonl">Upload Data</button><button class="btn" data-a=".docx">Upload Word</button></div>
 </div>
 <button type="button" class="icon go" id="go" aria-label="Send" title="Send"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg></button></div></div>
 <p class="note" id="err" role="status">Press Enter to send, Shift+Enter for a new line.</p></div>
@@ -73,4 +73,6 @@ h2{color:var(--g);margin-top:0}h3{font-size:15px;margin:20px 0 4px}
 <script src="tesseract.min.js"></script>
 <script src="jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
-<script src="ui.js"></script></body></html>
+<script src="prompts.js"></script>
+<script src="ui.js"></script>
+<script src="convert.js"></script></body></html>

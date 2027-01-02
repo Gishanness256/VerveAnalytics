@@ -6,7 +6,7 @@ Verve Analytics is a browser-based data analysis page with a chat interface. Ask
 
 ## Quick start
 
-1. Keep `verve-analytics.html`, `prompts.js`, `operations.js`, `parsers.js` and `export.js` in the same folder, then open the HTML file in a modern browser (Chrome, Edge, Firefox, Safari).
+1. Keep `index.html`, `prompts.js`, `operations.js`, `parsers.js`, `export.js`, `language.js`, `ui.js` and `convert.js` in the same folder, then open `index.html` in a modern browser (Chrome, Edge, Firefox, Safari).
 2. Click the **paperclip** at the bottom left of the text box and choose **Upload PNG**, **Upload PDF**, **Upload Data** or **Upload Word**. You can also drag a file onto the box, or paste a table into it.
 3. Click the **paper plane** at the bottom right (or press Enter) to send. Files are organised automatically. Then type plain-text commands (see below), or `help` to list them.
 
@@ -18,7 +18,7 @@ No installation or build step is needed. The logo is embedded in the HTML file.
 - **File uploads:** Attach PNG, PDF, Excel, CSV, TSV, TXT, JSON, JSON Lines and Word files from the paperclip menu or by drag and drop. The menu closes when you choose an option, click elsewhere or press Escape.
 - **Pasted data:** Paste a table (tab, comma, semicolon or pipe separated) or JSON into the text box.
 - **Calculations:** Arithmetic, statistics, row-by-row calculations and several steps in one message.
-- **General questions:** A message that is not a recognised command gets a table of totals, averages, lowest and highest values, plus a bar chart of the first 10 rows.
+- **Unrecognised messages:** The page lists your columns and offers example questions to tap.
 - **Questions that work:** Mention a column name to focus on it, and use words like `total`, `average`, `highest` or `lowest`. For example: "Which sales is highest?"
 - **Suggestion buttons:** Quick follow-up questions appear under each answer.
 - **Files tab:** Preview everything you have attached, including the first 20 rows of each sheet.
@@ -89,7 +89,11 @@ Parameter rules: one argument such as `SUM(Sales)` totals the whole column, seve
 - `show columns`, `show table`, `use sheet 2`
 - `undo`, `reset`, `download excel`, `download csv`
 
-If `prompts.js` is missing, uploading a file shows a message asking you to keep it beside the page. The scripts load in this order: `prompts.js`, `operations.js`, `parsers.js`, `export.js`.
+If `prompts.js` is missing, uploading a file shows a message asking you to keep it beside the page. The scripts load in this order: `prompts.js`, `operations.js`, `parsers.js`, `export.js`, `language.js`, `ui.js`, `convert.js`.
+
+## Everyday questions (language.js)
+
+`language.js` answers questions such as `who has the highest maths`, `top 3 students in english`, `how many students are in S1`, `average maths of girls`, `who failed maths` (pass mark 50), `add total for each student` and `grade students by average`. It matches column names and cell values; it is not an AI model, so wording far from these patterns gets a list of suggestions.
 
 ## Calculations and multi-step commands (operations.js)
 
@@ -132,12 +136,12 @@ To work fully offline, download the scripts, point the `<script src="...">` line
 
 ## Connecting an AI service (optional)
 
-To read PNG images or answer questions in words, edit the `legacyReply(a, text, sent)` function in the `<script>` section. Send the question and the attached files to your chosen AI API, then write the response into the chat bubble `a` with `el('p', responseText, a)`. Keep any API key on a server you control rather than in this file.
+To read PNG images or answer questions in words, edit the `command(input)` function in `ui.js`. Send the question and the attached files to your chosen AI API, then write the response into the chat bubble `a` with `el('p', responseText, a)`. Keep any API key on a server you control rather than in this file.
 
 ## Project structure
 
 ```
-verve-analytics.html   The chat page: markup, styles and embedded logo
+index.html   The chat page: markup, styles and embedded logo
 prompts.js             The plain-text command engine
 operations.js          Arithmetic, statistics and multi-step commands
 parsers.js             Reads data files and pasted tables

@@ -363,6 +363,12 @@ function createSession() {
   const info = T => ({ title: T.name, notes: T.notes, view: view(T) });
   S.loadRows = (name, rows) => { const T = add(name, { type: 'rows', rows }); if (!T) throw new Error(`I could not find any data in ${name}.`); return [info(T)]; };
   S.loadLines = (name, lines) => { const T = add(name, { type: 'text', lines }); if (!T) throw new Error(`I could not find any data in ${name}.`); return [info(T)]; };
+  /* a table that already has clean headings (the interface reads the files itself) */
+  S.loadTable = (name, cols, rows) => {
+    const data = rows.map(r => cols.map((_, i) => coerce(r[i] ?? '')));
+    const T = { name, src: { type: 'rows', rows: [cols, ...rows] }, cols: cols.slice(), rows: data, notes: [], undo: [] };
+    T.base = copy(T); S.tables.push(T); S.active = T; return T;
+  };
   S.load = async file => {
     const x = await extract(file), made = [];
     if (x.sheets) x.sheets.forEach(s => { const T = add(x.sheets.length > 1 ? `${file.name} - ${s.name}` : file.name, { type: 'rows', rows: s.rows }); if (T) made.push(T); });
